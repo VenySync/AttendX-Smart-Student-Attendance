@@ -69,3 +69,41 @@ export interface ApiResponse<T> {
   message?: string;
   data?: T;
 }
+
+// ── Phase 05 ──────────────────────────────────────────────────────────────────
+
+export type AbstractStatus = "PENDING" | "APPROVED" | "REJECTED" | "REVISION_REQUESTED";
+
+export interface Abstract {
+  id: number;
+  title: string;
+  content: string;
+  fileUrl: string | null;
+  version: number;
+  status: AbstractStatus;
+  reviewNote: string | null;
+  projectId: number;
+  submittedAt: string;
+}
+
+export interface Project {
+  id: number;
+  title: string;
+  description: string | null;
+  domain: string | null;
+  groupId: number;
+  startDate: string | null;
+  endDate: string | null;
+  isCompleted: boolean;
+  createdAt: string;
+  group?: {
+    id: number;
+    name: string;
+    department: string;
+    batchYear: number;
+    isActive?: boolean;
+    leaderId?: number;
+    leader?: { id: number; name: string; email: string };
+  };
+  abstracts?: Abstract[];
+}
