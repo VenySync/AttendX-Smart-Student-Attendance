@@ -1,0 +1,300 @@
+// use prisma-8
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────────────────
+enum Role {
+  ADMIN
+  GROUP_LEADER
+  STUDENT
+}
+
+enum AbstractStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVISION_REQUESTED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum NotificationType {
+  ATTENDANCE_ALERT
+  PROJECT_UPDATE
+  TASK_ASSIGNED
+  ABSTRACT_STATUS
+  GENERAL
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// USER
+// Core authentication entity. One User can have one Student profile.
+// ─────────────────────────────────────────────────────────────────────────────
+model User {
+  id            Int                @id @default(autoincrement())
+  email         String             @unique
+  passwordHash  String
+  name          String
+  role          Role               @default(STUDENT)
+  isActive      Boolean            @default(true)
+
+  // Relations
+  student       Student?
+  ledGroups     Group[]            @relation("GroupLeader")
+  notifications Notification[]
+
+  createdAt     DateTime           @default(now()) @onCreate(now())
+  updatedAt     temporal.UpdatedAt
+
+  @@index([email])
+  @@index([role])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STUDENT
+// Extended profile for users with STUDENT or GROUP_LEADER role.
+// ─────────────────────────────────────────────────────────────────────────────
+model Student {
+  id                Int                @id @default(autoincrement())
+  registerNo        String             @unique
+  department        String
+  year              Int
+  section           String?
+  phoneNumber       String?
+
+  // One-to-one with User
+  userId            Int                @unique
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Relations
+  groupMemberships  GroupMember[]
+  attendanceRecords Attendance[]
+  assignedTasks     Task[]             @relation("TaskAssignee")
+
+  createdAt         DateTime           @default(now()) @onCreate(now())
+  updatedAt         temporal.UpdatedAt
+
+  @@index([department])
+  @@index([year, section])
+  @@index([registerNo])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GROUP
+// A project group. Has one leader (User), multiple members (Students),
+// and optionally one Project.
+// ─────────────────────────────────────────────────────────────────────────────
+model Group {
+  id          Int                @id @default(autoincrement())
+  name        String
+  description String?
+  batchYear   Int
+  department  String
+  isActive    Boolean            @default(true)
+
+  // Group leader is a User with GROUP_LEADER role
+  leaderId    Int
+  leader      User               @relation("GroupLeader", fields: [leaderId], references: [id])
+
+  // Relations
+  members     GroupMember[]
+  project     Project?
+
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([name, department, batchYear])
+  @@index([department])
+  @@index([batchYear])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GROUP MEMBER
+// Join table between Group and Student.
+// ─────────────────────────────────────────────────────────────────────────────
+model GroupMember {
+  id        Int                @id @default(autoincrement())
+  groupId   Int
+  studentId Int
+  isActive  Boolean            @default(true)
+
+  group     Group              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  student   Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  joinedAt  DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@unique([groupId, studentId])
+  @@index([groupId])
+  @@index([studentId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROJECT
+// One project per group. Contains title, description, deadlines.
+// ─────────────────────────────────────────────────────────────────────────────
+model Project {
+  id          Int                @id @default(autoincrement())
+  title       String
+  description String?
+  domain      String?
+  startDate   DateTime?
+  endDate     DateTime?
+  isCompleted Boolean            @default(false)
+
+  // One-to-one with Group
+  groupId     Int                @unique
+  group       Group              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  // Relations
+  abstracts   Abstract[]
+  tasks       Task[]
+
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([isCompleted])
+  @@index([domain])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ABSTRACT
+// Abstract submissions for a Project. Multiple revisions allowed.
+// ─────────────────────────────────────────────────────────────────────────────
+model Abstract {
+  id          Int                @id @default(autoincrement())
+  title       String
+  content     String
+  fileUrl     String?
+  version     Int                @default(1)
+  status      AbstractStatus     @default(PENDING)
+  reviewNote  String?
+
+  projectId   Int
+  project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  submittedAt DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([projectId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ATTENDANCE SESSION
+// A single class/lab session in which attendance is recorded.
+// ─────────────────────────────────────────────────────────────────────────────
+model AttendanceSession {
+  id                Int                @id @default(autoincrement())
+  subject           String
+  sessionDate       DateTime
+  startTime         DateTime
+  endTime           DateTime
+  department        String
+  year              Int
+  section           String?
+  conductedBy       String // Faculty name or ID (auth in Phase 03)
+
+  // Relations
+  attendanceRecords Attendance[]
+
+  createdAt         DateTime           @default(now()) @onCreate(now())
+  updatedAt         temporal.UpdatedAt
+
+  @@index([sessionDate])
+  @@index([department, year])
+  @@index([subject])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ATTENDANCE
+// Individual attendance record linking a Student to an AttendanceSession.
+// ─────────────────────────────────────────────────────────────────────────────
+model Attendance {
+  id        Int                @id @default(autoincrement())
+  status    AttendanceStatus   @default(ABSENT)
+  remarks   String?
+
+  studentId Int
+  student   Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  sessionId Int
+  session   AttendanceSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  markedAt  DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@unique([studentId, sessionId])
+  @@index([studentId])
+  @@index([sessionId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TASK
+// A task inside a Project, assigned to a Student.
+// ─────────────────────────────────────────────────────────────────────────────
+model Task {
+  id          Int                @id @default(autoincrement())
+  title       String
+  description String?
+  status      TaskStatus         @default(TODO)
+  priority    TaskPriority       @default(MEDIUM)
+  dueDate     DateTime?
+  completedAt DateTime?
+
+  projectId   Int
+  project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  assigneeId  Int?
+  assignee    Student?           @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([projectId])
+  @@index([assigneeId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NOTIFICATION
+// System notifications sent to Users.
+// ─────────────────────────────────────────────────────────────────────────────
+model Notification {
+  id        Int                @id @default(autoincrement())
+  type      NotificationType   @default(GENERAL)
+  title     String
+  message   String
+  isRead    Boolean            @default(false)
+  metadata  String? // JSON string for extra context (e.g. linked record ID)
+
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([type])
+}
