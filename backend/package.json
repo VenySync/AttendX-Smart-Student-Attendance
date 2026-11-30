@@ -8,7 +8,8 @@
     "dev": "nodemon --watch src --ext ts --exec tsx src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "contract:emit": "prisma contract emit"
   },
   "keywords": [
     "attendance",
@@ -18,18 +19,23 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@prisma/client": "^7.10.1",
+    "@prisma/orm-postgres": "^8.0.0-rc.25",
     "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
+    "dotenv": "^16.6.1",
     "express": "^4.19.2",
     "helmet": "^7.1.0",
-    "morgan": "^1.10.0"
+    "morgan": "^1.10.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@prisma/cli-engine": "^0.10.4",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/morgan": "^1.9.9",
     "@types/node": "^20.14.0",
     "nodemon": "^3.1.4",
+    "prisma": "^8.0.0-rc.36",
     "tsx": "^4.23.15",
     "typescript": "^5.4.5"
   }
