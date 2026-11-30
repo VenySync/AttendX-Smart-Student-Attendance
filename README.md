@@ -6,12 +6,12 @@ A full-stack web application for automating student attendance tracking and proj
 
 ## Tech Stack
 
-| Layer      | Technology                              |
-|------------|-----------------------------------------|
-| Frontend   | Next.js 16, React 19, TypeScript, Tailwind CSS v4 |
-| Backend    | Node.js, Express.js, TypeScript         |
-| Database   | PostgreSQL, Prisma ORM                  |
-| Auth       | JWT (Phase 02)                          |
+| Layer      | Technology                                              |
+|------------|---------------------------------------------------------|
+| Frontend   | Next.js 16, React 19, TypeScript, Tailwind CSS v4       |
+| Backend    | Node.js, Express.js, TypeScript, tsx                    |
+| Database   | PostgreSQL 18, Prisma 8 ORM                             |
+| Auth       | JWT (Phase 03)                                          |
 
 ---
 
@@ -19,12 +19,19 @@ A full-stack web application for automating student attendance tracking and proj
 
 ```
 AttendX/
-├── frontend/        # Next.js application (port 3000)
-├── backend/         # Express.js API server (port 5000)
-├── database/        # Prisma schema and migrations
-├── docs/            # Architecture docs and API specs
+├── frontend/              # Next.js application (port 3000)
+│   └── app/               # App Router pages and layouts
+├── backend/               # Express.js API server (port 5000)
+│   ├── src/
+│   │   ├── prisma/        # Prisma contract, client, generated types
+│   │   ├── routes/        # Express route handlers
+│   │   └── middleware/    # Error handler, auth (future)
+│   ├── migrations/        # Prisma 8 migration packages
+│   └── prisma.config.ts   # Prisma 8 configuration
+├── docs/                  # Architecture docs, ERD, API specs
+│   ├── overview.md
+│   └── database.md
 ├── .gitignore
-├── .env.example     # Root-level env reference (see sub-folders for specifics)
 └── README.md
 ```
 
@@ -32,11 +39,9 @@ AttendX/
 
 ## Prerequisites
 
-Make sure the following are installed before proceeding:
-
 - [Node.js](https://nodejs.org/) v18 or higher
 - [npm](https://www.npmjs.com/) v9 or higher
-- [PostgreSQL](https://www.postgresql.org/) v14 or higher (required from Phase 02 onward)
+- [PostgreSQL](https://www.postgresql.org/) v14 or higher
 
 ---
 
@@ -54,7 +59,7 @@ cd "AttendX – Smart Student Attendance"
 ```bash
 cd backend
 cp .env.example .env
-# Edit .env and fill in your values (DB credentials, JWT secret, etc.)
+# Edit .env — set DATABASE_URL with your PostgreSQL credentials
 npm install
 ```
 
@@ -63,8 +68,58 @@ npm install
 ```bash
 cd ../frontend
 cp .env.example .env.local
-# Edit .env.local if your backend runs on a different port
 npm install
+```
+
+---
+
+## Database Setup (PostgreSQL + Prisma 8)
+
+### 1. Create the database
+
+Connect to PostgreSQL and create the database:
+
+```bash
+psql -U postgres
+```
+
+```sql
+CREATE DATABASE attendx_db;
+\q
+```
+
+### 2. Configure DATABASE_URL
+
+Edit `backend/.env` and set:
+
+```env
+DATABASE_URL=postgresql://postgres:your_password@localhost:5432/attendx_db
+```
+
+### 3. Apply migrations
+
+Run from inside the `backend/` directory:
+
+```bash
+cd backend
+
+# Compile the PSL contract → generates contract.json and TypeScript types
+npx prisma contract emit
+
+# Apply all pending migrations to the database
+npx prisma db migrate
+
+# Verify the database schema matches the contract
+npx prisma db verify
+```
+
+### 4. Plan a new migration (after schema changes)
+
+```bash
+# Edit src/prisma/contract.prisma, then:
+npx prisma contract emit
+npx prisma migration plan --name "describe_your_change"
+npx prisma db migrate
 ```
 
 ---
@@ -73,7 +128,7 @@ npm install
 
 Open **two terminal windows**.
 
-### Terminal 1 — Start the Backend (port 5000)
+### Terminal 1 — Backend (port 5000)
 
 ```bash
 cd backend
@@ -87,7 +142,7 @@ Expected output:
 🌍 Environment: development
 ```
 
-### Terminal 2 — Start the Frontend (port 3000)
+### Terminal 2 — Frontend (port 3000)
 
 ```bash
 cd frontend
@@ -102,11 +157,11 @@ Expected output:
 
 ---
 
-## API Endpoints (Phase 01)
+## API Endpoints
 
-| Method | Endpoint       | Description              |
-|--------|----------------|--------------------------|
-| GET    | /api/health    | Server health check      |
+| Phase | Method | Endpoint      | Description          |
+|-------|--------|---------------|----------------------|
+| 01    | GET    | /api/health   | Server health check  |
 
 ### Sample Health Response
 
@@ -125,34 +180,54 @@ Expected output:
 
 ## Environment Variables
 
-### backend/.env
+### `backend/.env`
 
-| Variable       | Description                        | Default                     |
-|----------------|------------------------------------|-----------------------------|
-| PORT           | API server port                    | 5000                        |
-| NODE_ENV       | Runtime environment                | development                 |
-| FRONTEND_URL   | Allowed CORS origin                | http://localhost:3000       |
-| DATABASE_URL   | PostgreSQL connection string       | —                           |
-| JWT_SECRET     | Secret key for JWT signing         | —                           |
+| Variable       | Description                               | Example                                           |
+|----------------|-------------------------------------------|---------------------------------------------------|
+| PORT           | API server port                           | 5000                                              |
+| NODE_ENV       | Runtime environment                       | development                                       |
+| FRONTEND_URL   | Allowed CORS origin                       | http://localhost:3000                             |
+| DATABASE_URL   | PostgreSQL connection string              | postgresql://postgres:pass@localhost:5432/attendx_db |
+| JWT_SECRET     | Secret key for JWT signing (Phase 03)     | your_secret_min_32_chars                          |
 
-### frontend/.env.local
+### `frontend/.env.local`
 
-| Variable              | Description            | Default                |
-|-----------------------|------------------------|------------------------|
-| NEXT_PUBLIC_API_URL   | Backend API base URL   | http://localhost:5000  |
+| Variable              | Description          | Example               |
+|-----------------------|----------------------|-----------------------|
+| NEXT_PUBLIC_API_URL   | Backend API base URL | http://localhost:5000 |
+
+---
+
+## Database Models
+
+| Model              | Description                                      |
+|--------------------|--------------------------------------------------|
+| User               | Authentication entity with role (ADMIN / GROUP_LEADER / STUDENT) |
+| Student            | Extended profile linked 1:1 to User              |
+| Group              | Project group with a designated leader           |
+| GroupMember        | Join table between Group and Student             |
+| Project            | One project per group                            |
+| Abstract           | Versioned abstract submissions for a Project     |
+| AttendanceSession  | A single class/lab session                       |
+| Attendance         | Individual attendance record per student per session |
+| Task               | A task inside a Project assigned to a Student    |
+| Notification       | System notifications sent to Users               |
+
+See [`docs/database.md`](./docs/database.md) for the full ERD and relationship table.
 
 ---
 
 ## Development Phases
 
-| Phase | Scope                                               | Status       |
-|-------|-----------------------------------------------------|--------------|
-| 01    | Project initialization, landing page, health API    | ✅ Complete  |
-| 02    | Authentication (JWT), user roles, login/register    | 🔜 Upcoming  |
-| 03    | Attendance module (mark, view, reports)             | 🔜 Upcoming  |
-| 04    | Project management module                           | 🔜 Upcoming  |
-| 05    | Analytics dashboard, notifications                  | 🔜 Upcoming  |
-| 06    | Deployment, CI/CD                                   | 🔜 Upcoming  |
+| Phase | Scope                                                  | Status        |
+|-------|--------------------------------------------------------|---------------|
+| 01    | Project initialization, landing page, health API       | ✅ Complete   |
+| 02    | Database design — PostgreSQL schema, Prisma ORM        | ✅ Complete   |
+| 03    | Authentication — JWT, login/register, role-based auth  | 🔜 Upcoming   |
+| 04    | Attendance module — mark, view, reports                | 🔜 Upcoming   |
+| 05    | Project management module                              | 🔜 Upcoming   |
+| 06    | Analytics dashboard, notifications                     | 🔜 Upcoming   |
+| 07    | Deployment, CI/CD                                      | 🔜 Upcoming   |
 
 ---
 
