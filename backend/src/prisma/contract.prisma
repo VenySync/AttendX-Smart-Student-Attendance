@@ -36,6 +36,11 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+enum SessionType {
+  FIRST_SESSION
+  SECOND_SESSION
+}
+
 enum NotificationType {
   ATTENDANCE_ALERT
   PROJECT_UPDATE
@@ -211,7 +216,9 @@ model AttendanceSession {
   department        String
   year              Int
   section           String?
-  conductedBy       String // Faculty name or ID (auth in Phase 03)
+  conductedBy       String
+  sessionType       SessionType? // FIRST_SESSION or SECOND_SESSION – nullable for backward compat
+  qrToken           String?            @unique // secure token embedded in the QR code
 
   // Relations
   attendanceRecords Attendance[]
@@ -222,6 +229,7 @@ model AttendanceSession {
   @@index([sessionDate])
   @@index([department, year])
   @@index([subject])
+  @@index([qrToken])
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

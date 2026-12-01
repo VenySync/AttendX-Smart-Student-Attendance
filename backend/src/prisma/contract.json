@@ -133,6 +133,19 @@
               }
             ]
           },
+          "SessionType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "FIRST_SESSION",
+                "value": "FIRST_SESSION"
+              },
+              {
+                "name": "SECOND_SESSION",
+                "value": "SECOND_SESSION"
+              }
+            ]
+          },
           "TaskPriority": {
             "codecId": "pg/text@1",
             "members": [
@@ -482,6 +495,13 @@
                   "kind": "scalar"
                 }
               },
+              "qrToken": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "section": {
                 "nullable": true,
                 "type": {
@@ -497,6 +517,19 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "sessionType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "SessionType",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "startTime": {
@@ -568,11 +601,17 @@
                 "id": {
                   "column": "id"
                 },
+                "qrToken": {
+                  "column": "qrToken"
+                },
                 "section": {
                   "column": "section"
                 },
                 "sessionDate": {
                   "column": "sessionDate"
+                },
+                "sessionType": {
+                  "column": "sessionType"
                 },
                 "startTime": {
                   "column": "startTime"
@@ -1949,6 +1988,13 @@
               ]
             },
             "AttendanceSession": {
+              "checks": [
+                {
+                  "expression": "\"sessionType\" IN ('FIRST_SESSION', 'SECOND_SESSION')",
+                  "name": "AttendanceSession_sessionType_check_b6536eeb",
+                  "prefix": "AttendanceSession_sessionType_check"
+                }
+              ],
               "columns": {
                 "conductedBy": {
                   "codecId": "pg/text@1",
@@ -1989,6 +2035,11 @@
                   },
                   "nullable": false
                 },
+                "qrToken": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "section": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2000,6 +2051,17 @@
                   "nullable": false,
                   "typeParams": {
                     "precision": 3
+                  }
+                },
+                "sessionType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "SessionType",
+                    "namespaceId": "public",
+                    "plane": "storage"
                   }
                 },
                 "startTime": {
@@ -2062,7 +2124,13 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "qrToken"
+                  ]
+                }
+              ]
             },
             "Group": {
               "columns": {
@@ -3043,6 +3111,13 @@
                 "STUDENT"
               ]
             },
+            "SessionType": {
+              "kind": "valueSet",
+              "values": [
+                "FIRST_SESSION",
+                "SECOND_SESSION"
+              ]
+            },
             "TaskPriority": {
               "kind": "valueSet",
               "values": [
@@ -3066,7 +3141,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "bee0c72e6f7521e9a7de3300a453e0be6d4694ea97bfcc2165cef8e04664547a"
+    "storageHash": "5206f5700fda0069dc66fc90777e514d4d9be7756d688d196c0742db4ce1a262"
   },
   "execution": {
     "executionHash": "3a53231038101c84b8dad493e6c85659a0d0630366cf64ea070360afa5edc703",

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'bee0c72e6f7521e9a7de3300a453e0be6d4694ea97bfcc2165cef8e04664547a'>;
+  StorageHashBase<'5206f5700fda0069dc66fc90777e514d4d9be7756d688d196c0742db4ce1a262'>;
 export type ExecutionHash =
   ExecutionHashBase<'3a53231038101c84b8dad493e6c85659a0d0630366cf64ea070360afa5edc703'>;
 export type ProfileHash =
@@ -285,6 +285,12 @@ type FieldTypeOverrides = {
           readonly input: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
         };
       };
+      readonly AttendanceSession: {
+        readonly sessionType: {
+          readonly output: 'FIRST_SESSION' | 'SECOND_SESSION';
+          readonly input: 'FIRST_SESSION' | 'SECOND_SESSION';
+        };
+      };
       readonly Notification: {
         readonly type: {
           readonly output:
@@ -340,6 +346,12 @@ type ColumnTypeOverrides = {
       readonly status: {
         readonly output: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
         readonly input: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+      };
+    };
+    readonly AttendanceSession: {
+      readonly sessionType: {
+        readonly output: 'FIRST_SESSION' | 'SECOND_SESSION';
+        readonly input: 'FIRST_SESSION' | 'SECOND_SESSION';
       };
     };
     readonly Notification: {
@@ -416,8 +428,10 @@ export namespace Models {
     department: FieldOutputTypes['public']['AttendanceSession']['department'];
     endTime: FieldOutputTypes['public']['AttendanceSession']['endTime'];
     id: FieldOutputTypes['public']['AttendanceSession']['id'];
+    qrToken: FieldOutputTypes['public']['AttendanceSession']['qrToken'];
     section: FieldOutputTypes['public']['AttendanceSession']['section'];
     sessionDate: FieldOutputTypes['public']['AttendanceSession']['sessionDate'];
+    sessionType: FieldOutputTypes['public']['AttendanceSession']['sessionType'];
     startTime: FieldOutputTypes['public']['AttendanceSession']['startTime'];
     subject: FieldOutputTypes['public']['AttendanceSession']['subject'];
     updatedAt: FieldOutputTypes['public']['AttendanceSession']['updatedAt'];
@@ -814,6 +828,12 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly qrToken: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly section: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -825,6 +845,12 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly sessionType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly startTime: {
@@ -855,7 +881,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['qrToken'] }];
               indexes: readonly [
                 {
                   readonly name: 'AttendanceSession_department_year_idx_2a7505cc';
@@ -1635,6 +1661,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['ADMIN', 'GROUP_LEADER', 'STUDENT'];
             };
+            readonly SessionType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['FIRST_SESSION', 'SECOND_SESSION'];
+            };
             readonly TaskPriority: {
               readonly kind: 'valueSet';
               readonly values: readonly ['LOW', 'MEDIUM', 'HIGH'];
@@ -1872,6 +1902,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly qrToken: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly section: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1883,6 +1917,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly sessionType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly startTime: {
                 readonly nullable: false;
@@ -1931,8 +1969,10 @@ type ContractBase = Omit<
                 readonly department: { readonly column: 'department' };
                 readonly endTime: { readonly column: 'endTime' };
                 readonly id: { readonly column: 'id' };
+                readonly qrToken: { readonly column: 'qrToken' };
                 readonly section: { readonly column: 'section' };
                 readonly sessionDate: { readonly column: 'sessionDate' };
+                readonly sessionType: { readonly column: 'sessionType' };
                 readonly startTime: { readonly column: 'startTime' };
                 readonly subject: { readonly column: 'subject' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
@@ -2637,6 +2677,13 @@ type ContractBase = Omit<
               { readonly name: 'STUDENT'; readonly value: 'STUDENT' },
             ];
           };
+          readonly SessionType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'FIRST_SESSION'; readonly value: 'FIRST_SESSION' },
+              { readonly name: 'SECOND_SESSION'; readonly value: 'SECOND_SESSION' },
+            ];
+          };
           readonly TaskPriority: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2679,6 +2726,10 @@ type ContractBase = Omit<
             { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             { readonly name: 'GROUP_LEADER'; readonly value: 'GROUP_LEADER' },
             { readonly name: 'STUDENT'; readonly value: 'STUDENT' },
+          ];
+          readonly SessionType: readonly [
+            { readonly name: 'FIRST_SESSION'; readonly value: 'FIRST_SESSION' },
+            { readonly name: 'SECOND_SESSION'; readonly value: 'SECOND_SESSION' },
           ];
           readonly TaskPriority: readonly [
             { readonly name: 'LOW'; readonly value: 'LOW' },
